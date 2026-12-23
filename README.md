@@ -2,6 +2,12 @@
 
 Generate meaningful YouTube chapters and standout-moment timestamps with AI. YouTube Timestamp Studio analyzes a video's available transcript, identifies meaningful topic or segment changes, and creates timestamped sections you can review and paste into a YouTube description.
 
+## 🚀 Live Demo
+
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://youtube-timestamp-studio.streamlit.app/)
+
+**Try it here:** [YouTube Timestamp Studio](https://youtube-timestamp-studio.streamlit.app/)
+
 > **Important:** This version performs transcript-based analysis. It does not watch the video or inspect its audio/video frames, so it can miss visual-only scene changes, silent demonstrations, gameplay events, and music transitions that are not described in captions.
 
 ## Features
