@@ -10,6 +10,7 @@ transcript text as a fallback.
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,30 @@ from youtube_transcript_api import YouTubeTranscriptApi
 
 st.set_page_config(page_title="YouTube Timestamp Studio", page_icon="⏱️", layout="wide")
 
-DEFAULT_MODEL = "nvidia/llama-3.3-nemotron-super-49b-v1.5"
+DEFAULT_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
+
+
+def load_nvidia_api_key() -> str:
+    """Read the app owner's key from Streamlit secrets or an environment variable.
+
+    The key is never requested from or displayed to visitors.
+    """
+    env_key = os.environ.get("NVIDIA_API_KEY", "").strip()
+    if env_key:
+        return env_key
+    try:
+        return str(st.secrets.get("NVIDIA_API_KEY", "")).strip()
+    except Exception:
+        # Streamlit raises when no secrets file/settings are configured.
+        return ""
+
+
+def load_model_id() -> str:
+    """Allow the app owner to override the model privately in Streamlit secrets."""
+    try:
+        return str(st.secrets.get("NVIDIA_MODEL", DEFAULT_MODEL)).strip() or DEFAULT_MODEL
+    except Exception:
+        return DEFAULT_MODEL
 LANGUAGES = {
     "Auto": "Auto", "English": "en", "Hindi": "hi", "Bengali": "bn",
     "Spanish": "es", "French": "fr", "German": "de", "Japanese": "ja",
@@ -321,15 +345,17 @@ def normalize_results(payloads: list[dict[str, Any]], duration: float, output_ty
 st.title("⏱️ YouTube Timestamp Studio")
 st.caption("Meaning-aware chapters and highlights for tutorials, podcasts, gaming, vlogs, reviews, lectures and more.")
 
+model = load_model_id()
+
 with st.sidebar:
-    st.header("NVIDIA AI settings")
-    api_key = st.text_input("NVIDIA API key", type="password", help="Your NVIDIA API Catalog key. Keep it private; do not commit it to GitHub.")
-    model = st.text_input("NVIDIA model ID", value=DEFAULT_MODEL, help="Use a model currently available in NVIDIA API Catalog.")
-    video_type = st.selectbox("Video type", VIDEO_TYPES)
-    output_type = st.radio("Generate", ["Chapters", "Highlights", "Both"])
-    preferred_language = st.selectbox("Transcript language", list(LANGUAGES.keys()))
-    title_hint = st.text_input("Video title (optional)", placeholder="Helps the AI understand context")
-    st.caption("AI analysis uses NVIDIA NIM. Transcript retrieval is a separate step and can be blocked on cloud-hosted servers.")
+    st.header("Analysis settings")
+    st.caption("AI analysis is powered by NVIDIA. The app owner manages the API connection securely; visitors do not need an API key.")
+    st.selectbox("Video type", VIDEO_TYPES, key="video_type")
+    st.radio("Generate", ["Chapters", "Highlights", "Both"], key="output_type")
+    st.selectbox("Transcript language", list(LANGUAGES.keys()), key="preferred_language")
+    st.text_input("Video title (optional)", placeholder="Helps the AI understand context", key="title_hint")
+    st.caption(f"AI model: {model}")
+    st.caption("Transcript retrieval is separate from AI analysis and may be blocked on cloud-hosted servers.")
 
 video_url = st.text_input("YouTube video URL (optional when using a transcript file)", placeholder="https://www.youtube.com/watch?v=...")
 transcript_source = st.radio(
@@ -350,17 +376,20 @@ elif transcript_source == "Paste timestamped transcript":
     )
 
 if st.button("✨ Generate timestamps", type="primary", use_container_width=True):
+    api_key = load_nvidia_api_key()
+    video_type = st.session_state.get("video_type", "Auto-detect")
+    output_type = st.session_state.get("output_type", "Chapters")
+    preferred_language = st.session_state.get("preferred_language", "Auto")
+    title_hint = st.session_state.get("title_hint", "")
+
+    if not api_key:
+        st.error("The app owner has not configured the NVIDIA API connection yet. Please try again later.")
+        st.stop()
+
     vid = extract_video_id(video_url)
     if video_url.strip() and not vid:
         st.error("That YouTube URL does not look valid. Check the link or leave it blank when using a transcript file.")
         st.stop()
-    if not api_key.strip():
-        st.error("Enter your NVIDIA API key in the sidebar.")
-        st.stop()
-    if not model.strip():
-        st.error("Enter a NVIDIA model ID.")
-        st.stop()
-
     try:
         with st.spinner("Loading timestamped transcript..."):
             if transcript_source == "Try fetching YouTube captions":
@@ -392,7 +421,7 @@ if st.button("✨ Generate timestamps", type="primary", use_container_width=True
         progress = st.progress(0, text="Analyzing content structure with NVIDIA...")
         for index, chunk in enumerate(chunks, start=1):
             payloads.append(analyze_chunk(
-                api_key.strip(), model.strip(), chunk, video_type, output_type,
+                api_key, model, chunk, video_type, output_type,
                 title_hint.strip(), index, len(chunks),
             ))
             progress.progress(index / len(chunks), text=f"Analyzed part {index} of {len(chunks)}")
@@ -410,7 +439,7 @@ if st.button("✨ Generate timestamps", type="primary", use_container_width=True
             st.info("This may be YouTube blocking the cloud server IP. Switch Transcript source to 'Upload SRT/VTT transcript' or 'Paste timestamped transcript'. The NVIDIA model is not reached until a transcript has loaded.")
         else:
             st.error(f"Could not generate timestamps: {error_text}")
-            st.caption("Check that the NVIDIA key is valid, the model ID is available to your account, and your NVIDIA API quota allows the request.")
+            st.caption("The app owner should check the private NVIDIA API key, model availability, and account quota in the hosting settings and NVIDIA account.")
 
 if "timestamp_result" in st.session_state:
     result = st.session_state["timestamp_result"]
