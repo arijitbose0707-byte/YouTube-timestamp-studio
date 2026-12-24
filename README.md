@@ -73,3 +73,7 @@ For YouTube to interpret a list as chapters, the first timestamp must be `00:00`
 - **NVIDIA authentication or permission error:** confirm the key is valid and active, and that the selected model is available to your account.
 - **Model not found:** choose a current model ID from NVIDIA's model list.
 - **No transcript file:** an ordinary text document without timestamps is not enough for accurate timestamp generation.
+
+## License
+
+Add a license file before accepting contributions or redistributing the project. Choose a license that matches how you want others to use the code.
