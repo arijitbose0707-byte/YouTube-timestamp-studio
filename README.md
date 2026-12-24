@@ -1,134 +1,79 @@
 # ⏱️ YouTube Timestamp Studio
 
-Generate meaningful YouTube chapters and standout-moment timestamps with AI. YouTube Timestamp Studio analyzes a video's available transcript, identifies meaningful topic or segment changes, and creates timestamped sections you can review and paste into a YouTube description.
-
-## 🚀 Live Demo
-
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://youtube-timestamp-studio.streamlit.app/)
-
-**Try it here:** [YouTube Timestamp Studio](https://youtube-timestamp-studio.streamlit.app/)
-
-> **Important:** This version performs transcript-based analysis. It does not watch the video or inspect its audio/video frames, so it can miss visual-only scene changes, silent demonstrations, gameplay events, and music transitions that are not described in captions.
+An AI-assisted YouTube chapter and highlight generator. It uses **NVIDIA NIM** to analyze a timestamped transcript and identify meaningful topic changes for tutorials, podcasts, interviews, gaming videos, vlogs, documentaries, reviews, news, sports, cooking, lectures, and more.
 
 ## Features
 
-- **Multiple video formats:** Auto-detect the likely format, or choose tutorials, podcasts, interviews, gaming, vlogs, documentaries, reviews, news, sports, cooking, lectures, music, storytelling, livestreams, and more.
-- **Three output modes:** Generate chapters, standout highlights, or both.
-- **Meaning-aware segmentation:** Looks for real topic and segment transitions instead of cutting the transcript into fixed time blocks.
-- **Transcript language selection:** Automatically choose an available transcript or request a preferred language.
-- **Long-video support:** Splits long transcripts into overlapping chunks to retain context at chunk boundaries.
-- **Duplicate cleanup:** Filters repeated results around overlapping transcript chunks.
-- **Clickable timestamps:** Open the YouTube video at a generated timestamp.
-- **Copy-ready chapters:** Produces chapter text for a YouTube description.
-- **Downloads:** Save chapters and highlights as `.txt` files.
+- Detects the likely video format from the transcript, or lets you choose it.
+- Generates YouTube chapters, standout highlights, or both.
+- Uses chunk overlap to preserve context near transcript boundaries.
+- Removes many duplicate entries and exports plain-text timestamp lists.
+- Supports three transcript sources:
+  1. Best-effort retrieval of YouTube captions.
+  2. Upload of timestamped `.srt` or `.vtt` subtitle files.
+  3. Pasting a timestamped transcript such as `[00:01:23] Spoken words`.
+- Adds clickable YouTube timestamp links when a video URL is provided.
 
-## Requirements
+## Important: YouTube caption availability
 
-- Python 3.10 or newer
-- An Anthropic API key with access to the model selected in the app
-- A YouTube video with an accessible transcript/captions track
+The app's direct caption-fetching option uses `youtube-transcript-api`. YouTube may block requests from cloud-hosting IP addresses, including shared cloud environments. This is separate from NVIDIA authentication: transcript retrieval happens **before** the AI model is called.
+
+When direct retrieval is blocked, choose **Upload SRT/VTT transcript** or **Paste timestamped transcript**. The transcript must contain timecodes; ordinary un-timestamped text cannot produce reliable exact timestamps.
+
+The app analyzes spoken transcript content. It cannot reliably identify visual-only scene changes, silent demonstrations, or events that are not represented in the transcript.
 
 ## Run locally
 
-### 1. Download or clone this repository
+1. Install Python 3.10 or newer.
+2. Clone or download this repository.
+3. Open a terminal in the project folder.
+4. Install the dependencies:
 
-```bash
-git clone https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
-cd YOUR-REPOSITORY
-```
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-Replace the placeholders with your GitHub username and repository name.
+5. Start the app:
 
-### 2. Install dependencies
+   ```bash
+   streamlit run timestamp_app.py
+   ```
 
-```bash
-pip install -r requirements.txt
-```
+6. Enter your NVIDIA API key in the app's sidebar, choose a model ID, provide a YouTube URL or timestamped transcript, and generate timestamps.
 
-### 3. Start the app
+## NVIDIA configuration
 
-```bash
-streamlit run timestamp_app.py
-```
+The app uses NVIDIA's OpenAI-compatible endpoint:
 
-Streamlit will print a local URL, usually `http://localhost:8501`. Open it in your browser.
+- Base URL: `https://integrate.api.nvidia.com/v1`
+- Chat endpoint: `/chat/completions`
+- Default model: `nvidia/llama-3.3-nemotron-super-49b-v1.5`
 
-### 4. Generate timestamps
+Model availability can change. Check the [NVIDIA NIM LLM API model list](https://docs.api.nvidia.com/nim/reference/llm-apis) for currently available model IDs.
 
-1. Paste a YouTube URL.
-2. Enter your Anthropic API key in the sidebar.
-3. Choose **Auto-detect** or select the video type.
-4. Choose **Chapters**, **Highlights**, or **Both**.
-5. Select a transcript language, or leave it on **Auto**.
-6. Optionally enter the video title for extra context.
-7. Click **Generate timestamps**.
-8. Review the results against the original video before publishing.
-
-## Supported YouTube URL formats
-
-The app accepts standard watch URLs, shortened URLs, Shorts, live URLs, embed URLs, and an 11-character video ID.
-
-```text
-https://www.youtube.com/watch?v=VIDEO_ID
-https://youtu.be/VIDEO_ID
-https://www.youtube.com/shorts/VIDEO_ID
-https://www.youtube.com/live/VIDEO_ID
-https://www.youtube.com/embed/VIDEO_ID
-```
-
-## AI model
-
-The default model is configured near the top of `timestamp_app.py`:
-
-```python
-DEFAULT_MODEL = "claude-haiku-5-5"
-```
-
-You can change the model in the app's sidebar. Use a model ID currently available to your Anthropic account. Model names and availability can change; see the [Anthropic model overview](https://platform.claude.com/docs/en/models/overview) if you encounter a model-not-found error.
+Enter your NVIDIA API key in the app's password field. **Never paste the key into Python source code, README files, GitHub commits, screenshots, or public issue reports.** If a key is accidentally published, revoke it and create a replacement.
 
 ## Deploy on Streamlit Community Cloud
 
-1. Upload `timestamp_app.py`, `requirements.txt`, `README.md`, and `.gitignore` to your GitHub repository.
+1. Push `timestamp_app.py`, `requirements.txt`, `README.md`, and `.gitignore` to the root of a GitHub repository.
 2. Open [Streamlit Community Cloud](https://share.streamlit.io/).
-3. Create a new app and connect your GitHub repository.
-4. Select the branch and set **Main file path** to `timestamp_app.py`.
-5. Deploy the app.
-6. Open the deployed app and enter your Anthropic API key in the sidebar.
+3. Create an app and select your repository and branch.
+4. Set **Main file path** to `timestamp_app.py`.
+5. Deploy.
 
-The app currently asks for the key in its sidebar. **Never commit your API key** to GitHub or paste it into the Python source file. The `.gitignore` file excludes common local secret files, but you should still check what you upload.
+The public app asks each visitor to provide their own NVIDIA API key. Do not commit API keys or `secrets.toml` to GitHub.
 
-## Limitations and accuracy
+## YouTube chapter notes
 
-- A video needs an accessible transcript/captions track. Some videos have captions disabled, are restricted, or do not provide the requested language.
-- Automatic captions can contain recognition errors, which can affect chapter titles and timestamp accuracy.
-- The app infers structure from spoken or captioned text; it does not perform visual scene recognition or analyze the audio waveform.
-- It may miss silent demonstrations, visual-only transitions, instrumental sections, or events not mentioned in the transcript.
-- AI-generated timestamps and titles are suggestions. Review them against the video before publishing.
+For YouTube to interpret a list as chapters, the first timestamp must be `00:00`, there must be at least three timestamps, and each chapter must be at least 10 seconds long. Review the generated output before publishing.
 
 ## Troubleshooting
 
-| Problem | What to check |
-|---|---|
-| No transcript available | Confirm that captions are available. Try another transcript language. |
-| Invalid API key | Check the key in the app sidebar and confirm that it is active. |
-| Model not found | Choose a model ID currently available to your Anthropic account. |
-| Rate limit or API error | Check your Anthropic account limits and try again later. |
-| Timestamps or titles seem wrong | Check caption quality and review the relevant moments in the original video. |
-
-## Project structure
-
-```text
-youtube-timestamp-studio/
-├── timestamp_app.py   # Main Streamlit application
-├── requirements.txt   # Python dependencies
-├── README.md          # Project documentation
-└── .gitignore         # Keeps local files and secrets out of Git
-```
-
-## Contributing
-
-Suggestions, bug reports, and improvements are welcome. When reporting an issue, include the error message and steps to reproduce it, but **never include your API key**.
+- **YouTube is blocking requests from your IP:** switch to an SRT/VTT upload or paste a timestamped transcript. This is a transcript-source issue, not an NVIDIA API-key issue.
+- **NVIDIA authentication or permission error:** confirm the key is valid and active, and that the selected model is available to your account.
+- **Model not found:** choose a current model ID from NVIDIA's model list.
+- **No transcript file:** an ordinary text document without timestamps is not enough for accurate timestamp generation.
 
 ## License
 
-No license is included yet. Add a license only after deciding how you want others to be allowed to use, modify, and distribute this project.
+Add a license file before accepting contributions or redistributing the project. Choose a license that matches how you want others to use the code.
